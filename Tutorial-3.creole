@@ -1,0 +1,152 @@
+== Tutorial 3 - Nested Layers ==
+
+=== Layer Trees ===
+
+As discussed in [[Tutorial_1.wiki|Tutorial 1]], all layers in the CanvasLayers library are nested.  The background contains layers, which can in turn contain more layers.  Here's a short example:
+
+{{{
+var container;
+var layer1;
+var layer2;
+var layer3;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 10, 100, 100);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = '#00f';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer2 = new CanvasLayers.Layer(10, 10, 50, 50);
+    layer1.getChildren().add(layer2);
+
+    layer2.onRender = function(layer, rect, context) {
+        context.fillStyle = '#0f0';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer3 = new CanvasLayers.Layer(10, 10, 20, 20);
+    layer2.getChildren().add(layer3);
+
+    layer3.onRender = function(layer, rect, context) {
+        context.fillStyle = '#f00';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_3_1.html|Example]]
+
+In this example, there are 3 layers.  The background ("container") contains layer1, which contains layer2, which contains layer3.  We can have as many layers as we want.
+
+We are building a layer tree.  If we were to add more layers, the data structure we are creating could look something like this:
+
+{{{
+                        +-----------+
+                        | container |
+                        +-----------+
+                              |
+                +-------------+-------------+
+                |                           |
+            +-------+                   +-------+
+            | layer |                   | layer |
+            +-------+                   +-------+
+                |                           |
+       +--------+--------+              +-------+
+       |                 |              | layer |
+   +-------+         +-------+          +-------+
+   | layer |         | layer |
+   +-------+         +-------+
+}}}
+
+=== Hierarchy Clipping ===
+
+When it is drawn, a layer is clipped to the dimensions of its parents.  Suppose we have a 20x20px layer and move it to co-ordinates (-10,-10).  The first 10 pixels both horizontally and vertically will be clipped out as they are outside the bounds of the layer's parent.
+
+Here is an example that takes advantage of this fact:
+
+{{{
+var container;
+var layer1;
+var layer2;
+var layer3;
+
+var dx = 1;
+var dy = 2;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 10, 100, 100);
+    container.getChildren().add(layer1);
+	
+	layer1.setPermeable(true);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = '#00f';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer2 = new CanvasLayers.Layer(0, 45, 100, 10);
+    layer1.getChildren().add(layer2);
+
+    layer2.onRender = function(layer, rect, context) {
+        context.fillStyle = '#0f0';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer3 = new CanvasLayers.Layer(10, 10, 20, 20);
+    layer1.getChildren().add(layer3);
+	
+	layer3.lowerToBottom();
+
+    layer3.onRender = function(layer, rect, context) {
+        context.fillStyle = '#f00';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+	var timer = setInterval("changeScene()", 10);
+}
+
+function changeScene() {
+	layer3.moveTo(layer3.getRelativeX() + dx, layer3.getRelativeY() + dy);
+	
+	if (layer3.getRelativeX() >= layer3.getParent().getWidth()) {
+		dx = -1;
+	} else if (layer3.getRelativeX() <= -layer3.getWidth()) {
+		dx = 1;
+	}
+	
+	if (layer3.getRelativeY() >= layer3.getParent().getHeight()) {
+		dy = -2;
+	} else if (layer3.getRelativeY() <= -layer3.getHeight()) {
+		dy = 2;
+	}
+	
+	container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_3_2.html|Example]]
+
+We set layer one so that it is permeable (ie. its borders can be exceeded by its children, as discussed in [[Tutorial_1.wiki|Tutorial 1]]).  We then set up a simple Pong-like animation in which the red rectangle (layer3) bounces inside its parent.  Though layer3 frequently moves beyond its parent's borders, it is never drawn outside those borders.
+
+* [[Tutorial_4.wiki|Tutorial 4]]

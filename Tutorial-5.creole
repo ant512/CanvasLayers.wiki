@@ -1,0 +1,79 @@
+== Tutorial 5 - Collision Detection ==
+
+=== Layer Collisions ===
+
+It is easy to determine if two layers have collided.  Layer objects include three methods for checking collisions:
+
+* checkLayerCollision(): checks for collisions between layers;
+* checkRectCollision(): checks for collisions between the layer and a rectangle;
+* checkPointCollision(): checks for collisions between the layer and a single point.
+
+This example shows how to check for collisions between layers:
+
+{{{
+var container;
+var layer1;
+var layer2;
+
+var dx = -1
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = '#00f';
+        context.fillRect(layer.getX(), layer.getY(), layer.getWidth(), layer.getHeight());
+    }
+
+    layer2 = new CanvasLayers.Layer(100, 50, 60, 80);
+    container.getChildren().add(layer2);
+
+    layer2.onRender = function(layer, rect, context) {
+        context.fillStyle = '#0f0';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer2.lowerToBottom();
+
+    var timer = setInterval("changeScene()", 10);
+}
+
+function changeScene() {
+    layer2.moveTo(layer2.getRelativeX() + dx, layer2.getRelativeY());
+    
+    if (layer2.checkLayerCollision(layer1)) {
+        dx = 1;
+    }
+    
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_5_1.html|Example]]
+
+The green rectangle moves left until it hits the blue rectangle, at which point it bounces off and moves right.
+
+Note that collisions can be tested for between any layers, not just layers that belong to the same parent.  This could potentially lead to unexpected behaviours if the child of one layer bounces off a layer belonging to an entirely different parent.
+
+If we wanted to limit the collision detection so that children of the same parent (ie. siblings) could collide, we'd just need to make one minor alternation to the code above:
+
+{{{
+if (layer2.checkLayerCollision(layer1)) {
+    if (layer2.getParent() == layer1.getParent()) {
+        dx = 1;
+    }
+}
+}}}
+
+If the layers had different parents, they would no longer bounce off each other.
+
+* [[Tutorial_6.wiki|Tutorial 6]]

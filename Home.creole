@@ -16,10 +16,10 @@ Released under the MIT (X11) licence.c
 
 === Documentation ===
 
-* [[Tutorial_1.wiki|Tutorial 1 - The Basics]]
-* [[Tutorial_2.wiki|Tutorial 2 - Transparency and Non-Rectangular Layers]]
-* [[Tutorial_3.wiki|Tutorial 3 - Nested Layers]]
-* [[Tutorial_4.wiki|Tutorial 4 - Interaction]]
-* [[Tutorial_5.wiki|Tutorial 5 - Collision Detection]]
-* [[Tutorial_6.wiki|Tutorial 6 - Damaged Rectangles]]
-* [[Tutorial_7.wiki|Tutorial 7 - Inheritance]]
+* [[Tutorial_1.wiki|Tutorial 1]]
+* [[Tutorial_2.wiki|Tutorial 2]]
+* [[Tutorial_3.wiki|Tutorial 3]]
+* [[Tutorial_4.wiki|Tutorial 4]]
+* [[Tutorial_5.wiki|Tutorial 5]]
+* [[Tutorial_6.wiki|Tutorial 6]]
+* [[Tutorial_7.wiki|Tutorial 7]]

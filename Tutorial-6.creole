@@ -1,0 +1,262 @@
+== Tutorial 6 - Damaged Rectangles ==
+
+=== Redrawing Entire Layers ===
+
+[[Tutorial_4.wiki|Tutorial 4]] introduced a new function in the last example: "markRectsDamaged()".  This is called every time we changed the colour of a layer:
+
+{{{
+...
+containerColour = previousColour;
+previousColour = null;
+container.markRectsDamaged();
+break;
+...
+}}}
+
+If you were to remove the call to markRectsDamaged(), you'll find that none of the layers changes colour.
+
+Explaining this requires us to delve into the inner workings of the CanvasLayers library.  Every time a layer moves or is resized, the library automatically calculates which parts of the layer are visible and queues those up for redrawing by using the markRectsDamaged() method.  All queued regions are subsequently redrawn via the call to the container's "redraw()" method, which you will have seen throughout the tutorials.
+
+For example, suppose we have this layer arrangement:
+
+{{{
+     +-------+
+     |       |---+
+     |   1   |   |
+     |       | 2 |
+     +-------+   |
+         |       |
+         +-------+
+}}}
+
+If layer 2 moves to the right, the following happens:
+
+* The visible regions of layer 2 are calculated, split into simple rectangles and queued for redraw.
+* The layer is moved.
+* The visible regions of layer 2 are calculated again, and any new regions are queued for redraw as simple rectangles.
+
+The visible regions of layer 2 would be divided up like this, where "x" represents one rectangle and "o" represents another:
+
+{{{
+     +-------+
+     |       |xxxx
+     |   1   |xxxx
+     |       |xxxx
+     +-------+xxxx
+         ooooooooo
+         ooooooooo
+}}}
+
+Once the layer has moved, the layers might look like this:
+
+{{{
+     +-------+
+     |       |
+     |   1   |
+     |       |-----+
+     +-------+     |
+           |   2   |
+           |       |
+           |       |
+           +-------+
+}}}
+
+The damaged rectangle layout would look like this:
+
+{{{
+     +-------+
+     |       |xxxx
+     |   1   |xxxx
+     |       |xxxxff
+     +-------+xxxxff
+         oooooooooff
+         oooooooooff
+           ggggggggg
+           ggggggggg
+}}}
+
+There are 4 distinct rectangles here that need to be redrawn: "x", "o", "f" and "g".  Note that layer 1 is untouched; the library knows that layer 1 does not need to be redrawn even though it overlaps layer 2.
+
+When redrawing each rectangle, the library uses a recursive function to identify which parts of each damaged rectangle intersect each layer in the layer tree.  When it finds a match, that portion of the layer is redrawn.  On the first pass of the redraw process, we'd end up with this:
+
+{{{
+     +-------+
+     |       |xxxx
+     |   1   |xxxx
+     |       |----ff
+     +-------+    ff
+         oooooooooff
+         oooooooooff
+           ggggggggg
+           ggggggggg
+}}}
+
+The second pass:
+
+{{{
+     +-------+
+     |       |xxxx
+     |   1   |xxxx
+     |       |----ff
+     +-------+    ff
+         ooooo    ff
+         ooooo    ff
+           ggggggggg
+           ggggggggg
+}}}
+
+The third pass:
+
+{{{
+     +-------+
+     |       |xxxx
+     |   1   |xxxx
+     |       |-----+
+     +-------+     |
+         ooooo     |
+         ooooo     |
+           ggggggggg
+           ggggggggg
+}}}
+
+And so on.  We gradually redraw each layer in its new position.
+
+When the layout of the layer system changes, the visible portions of the changing layers are automatically marked as damaged and queued for redraw.  These operations are:
+
+* hide()
+* show()
+* moveTo()
+* resize()
+* raiseToTop()
+* lowerToBottom()
+* close()
+
+Operations that do not change the layout of the layers are not automatic.  In [[Tutorial 4]]'s last example we change the layer's colour.  This does not affect the organisation of the layers themselves, though, so marking the visible regions as damaged does not happen automatically.  In this situation, it is up to the developer to remember to make a call to markRectsDamaged().
+
+
+=== Redrawing Transparent Layers ===
+
+If you have read [[Tutorial_2.wiki|Tutorial 2]], you might be wondering how the description above can possibly be accurate for transparent layers.  If layer 2 moves beneath layer 1, and layer 1 is transparent, don't we need to redraw at least part of layer 1?
+
+The answer, of course, is yes, which is why the container object's constructor allows us to choose to support transparency in its second argument.  When transparency support is enabled, the algorithm is rather different.
+
+Suppose we have the same starting situation as above:
+
+{{{
+     +-------+
+     |       |---+
+     |   1   |   |
+     |       | 2 |
+     +-------+   |
+         |       |
+         +-------+
+}}}
+
+Layer 2 is again moved to a new position:
+
+{{{
+     +-------+
+     |       |
+     |   1   |
+     |       |-----+
+     +-------+     |
+           |   2   |
+           |       |
+           |       |
+           +-------+
+}}}
+
+This time, the damaged rectangle layout looks like this:
+
+{{{
+     +-------+
+     |   xxxxxxxxx
+     |   xxxxxxxxx
+     |   xxxxxxxxxoo
+     +---xxxxxxxxxoo
+         xxxxxxxxxoo
+         xxxxxxxxxoo
+           ggggggggg
+           ggggggggg
+}}}
+
+The "x" rectangle covers the entire surface of layer 2, visible or otherwise.  Rectangles "o" and "g" cover the regions that layer 2 moves into.
+
+The redrawing process starts like this:
+
+{{{
+     +-------+
+     |   xxxxxxxxx
+     |   xxxxxxxxx
+     |   xx+------oo
+     +---xx|      oo
+         xx|      oo
+         xx|      oo
+           ggggggggg
+           ggggggggg
+}}}
+
+This is the next step:
+
+{{{
+     +-------+
+     |   xxxxxxxxx
+     |   xxxxxxxxx
+     |   xx  |----oo
+     +---xx--+    oo
+         xx|      oo
+         xx|      oo
+           ggggggggg
+           ggggggggg
+}}}
+
+You should be able to see that, in step 1, a portion of layer 2 is redrawn.  In the next step, a smaller portion of layer 1 is drawn **over** layer 2.  This is the penalty paid for transparency support: it is necessary to draw areas that will later be drawn over **just in case** any of the higher layers is transparent.
+
+
+=== Redrawing Regions Within Layers ===
+
+When the layout changes, it is obvious that we will need to redraw all visible regions of the affected layers.  But what if we want to change the bottom half of a layer from green to blue?  Why redraw the entire layer when only half of it changes?
+
+We can achieve that with the "markRectDamaged()" method:
+
+{{{
+var container;
+var layer1;
+
+var isBlue = true;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = isBlue ? '#00f' : '#0f0';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    var timer = setInterval("changeScene()", 100);
+}
+
+function changeScene() {
+    isBlue = !isBlue;
+    
+    layer1.markRectDamaged(new CanvasLayers.Rectangle(0, layer1.getHeight() / 2, layer1.getWidth(), layer1.getHeight() / 2));
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_6_1.html|Example]]
+
+In changeScene(), we flip the state of "isBlue".  When we draw the layer in the onRender() function, we choose the colour to draw based on the state of the "isBlue" variable.  Although we call fillRect() with arguments that appear to redraw the entire layer, only the bottom half of the layer changes colour.
+
+The reason for this is the call to "markRectDamaged()" in changeScene().  We tell the library that only the bottom half of the layer needs redrawing, so that top half is left unchanged.  If you were to replace this with a call to "markRectsDamaged()" instead, you'll find that the entire layer flips from blue to green and back again.
+
+[[Tutorial_7.wiki|Tutorial 7]]

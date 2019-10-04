@@ -1,0 +1,25 @@
+== CanvasLayers ==
+
+=== Summary ===
+
+CanvasLayers is a JavaScript library that adds support for layers to the HTML5 canvas tag without using multiple stacked canvases.  Just one canvas is used.
+
+Released under the MIT (X11) licence.c
+
+=== Overview of Functionality ===
+
+* Provides layers within a canvas without using multiple stacked canvases.
+* Minimises drawing via a damaged rectangles system.
+* Simple callback mechanism to draw to layers that uses the standard canvas drawing API.
+* Layers can be nested, enabling the creation of complex scenes.
+* Transparency support can be enabled or disabled.
+
+=== Documentation ===
+
+* [[Tutorial_1.wiki|Tutorial 1 - The Basics]]
+* [[Tutorial_2.wiki|Tutorial 2 - Transparency and Non-Rectangular Layers]]
+* [[Tutorial_3.wiki|Tutorial 3 - Nested Layers]]
+* [[Tutorial_4.wiki|Tutorial 4 - Interaction]]
+* [[Tutorial_5.wiki|Tutorial 5 - Collision Detection]]
+* [[Tutorial_6.wiki|Tutorial 6 - Damaged Rectangles]]
+* [[Tutorial_7.wiki|Tutorial 7 - Inheritance]]

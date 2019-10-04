@@ -1,0 +1,218 @@
+== Tutorial 1 - The Basics ==
+
+The test pages for this tutorial are included in the main Mercurial repository of this library.
+
+=== Creating a Test HTML Page ===
+
+CanvasLayers allows the HTML5 canvas element to be treated as if it contained multiple layers.  The canvas itself is the "physical" background layer, whilst other layers are "logical" foreground layers.
+
+The first thing to do is to create a test HTML page.  Call it "test.html".  It should look like this:
+
+{{{
+<html>
+    <head>
+        <script src="canvaslayers.js"></script>
+        <script>
+function init() {
+}
+        </script>
+    </head>
+
+    <body onload="init()">
+        <canvas id="canvas" width="400" height="400">No canvas support</canvas>
+    </body>
+</html>
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_1_1.html|Example]]
+
+Assuming you're using a modern browser (pretty much anything other than Lynx or IE before 9 beta) you should see a blank page.  If you see the text "No canvas support" you will need to download a newer browser.  Note that you should save the "canvaslayers.js" file into the same directory as your test page.
+
+
+=== Creating a Background Layer ===
+
+Now we can add layer support to the canvas tag and set up the background layer.  Replace the JavaScript "init" function with the following code:
+
+{{{
+var container;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_1_2.html|Example]]
+
+If you reload the page, you'll find that it now has a large black rectangle in the top-left corner.  Let's break down the code so we can see what's happening.
+
+The init() function is called when the page loads.  This is due to the "onload" event we've specified in the "body" tag.  This function starts by creating a container for the layer system that automatically creates the background layer:
+
+{{{
+var canvas = document.getElementById("canvas");
+container = new CanvasLayers.Container(canvas, false);
+}}}
+
+Next, we set up a callback function that will be used to draw the background layer: "onRender".  This is called whenever the background layer needs to be redrawn.  Three arguments are passed to the method.  The first - "layer" - gives the function a pointer to the layer that is being redrawn.  In this case, it is the background layer.
+
+The next argument - "rect" - contains the rectangular area that is being redrawn.  The layer system is smart enough not to redraw parts of the screen that don't need to be redrawn; it uses the canvas element's built-in clipping functions to limit drawing only to changed areas.
+
+The last argument - "context" - contains a pointer to the context for the canvas element being drawn to.  This gives us the drawing tool we need to draw to the layer.
+
+Within the function itself, we just use the standard drawing functions of the canvas' context to draw to the layer.
+
+Once we've told the background layer how to draw itself, we call its "redraw()" method to update the display.
+
+
+=== Creating Foreground Layers ===
+
+Now let's look at how we add foreground layers to the canvas.  Replace the JavaScript in the HTML page with the following:
+
+{{{
+var container;
+var layer1;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = '#00f';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_1_3.html|Example]]
+
+You should notice that much of the code is the same.  We still want to create a background layer and it still needs to be able to draw itself.  We've added a new object called "layer1".  We create the layer with this line of code:
+
+{{{
+layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+}}}
+
+The arguments passed to the constructor are the x and y co-ordinates and the width and height of the layer.  The co-ordinates are relative to the containing layer.  In the CanvasLayers library, all layers are "nested"; that is, they are organised into a tree structure in which a layer can have sublayers, which in turn can have sublayers.
+
+This arrangement is highlighted in the next line:
+
+{{{
+container.getChildren().add(layer1);
+}}}
+
+We make the new layer into a sublayer of the background.  The container object, or background layer, is therefore the "parent" layer of layer1, and layer1 is a "child" of the container.
+
+Finally, we set up layer1's rendering function.  Notice that we use co-ordinates relative to the layer when drawing, not the canvas element.  The CanvasLayers library automatically translates the co-ordinates for us before calling our onRender() method.
+
+Here's a quick experiment you can do.  Try changing the onRender() method for layer1 so that it ignores the co-ordinates of the layer object passed to the function.  Set the parameters for "context.fillRect()" to "-400, -400, 800, 800".  You'll see that the display doesn't change.  This is because drawing is limited to the dimensions of layer1.  Attempts at drawing outside the bounds of the layer are clipped out.
+
+
+=== Adding More Layers ===
+
+So far, we haven't seen anything that we can't achieve with the raw canvas element itself, and possibly with less hassle.  So what's the point of the library?
+
+Let's add another layer into the mix so we can start to see what the library offers us.  Replace the JavaScript with the following code:
+
+{{{
+var container;
+var layer1;
+var layer2;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = '#00f';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer2 = new CanvasLayers.Layer(100, 50, 60, 80);
+    container.getChildren().add(layer2);
+
+    layer2.onRender = function(layer, rect, context) {
+        context.fillStyle = '#0f0';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer2.lowerToBottom();
+
+    var timer = setInterval("changeScene()", 10);
+}
+
+function changeScene() {
+    layer2.moveTo(layer2.getRelativeX() - 1, layer2.getRelativeY());
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_1_4.html|Example]]
+
+This is more interesting.  We've now got two rectangles on the canvas, one blue and one green.  The green rectangle moves *behind* the blue rectangle.
+
+What is particularly interesting here is that the blue rectangle is only drawn once.  Often in 2D applications, if two objects overlap and the object lower in the z-order moves, both objects are redrawn.  A lot of time is wasted drawing parts of the lower object that will be overdrawn immediately by the higher object, and parts of the higher object are drawn even though they haven't changed.  The CanvasLayers library avoids these problems by calculating which parts of the green rectangle are visible and just redraws those regions.  The blue rectangle is not overdrawn and therefore does not need to be refreshed.
+
+Again, you should notice that much of the code is the same as in the last example.  The background and blue rectangle code is unchanged, and the method for creating the green rectangle should be familiar.
+
+There are a few new tricks here, however.  Here's the first:
+
+{{{
+layer2.lowerToBottom();
+}}}
+
+This causes the layer to move to the bottom of its parent's array of children.  Item 0 in the array is the lowest item in the z-order when drawn, so will appear to be behind all other children.  Item 1 is behind everything but item 0 in the z-order, and so on.  Layers provide a couple of useful functions for manipulating their positions in their parents' child list:
+
+* lowerToBottom();
+* raiseToTop().
+
+We lower layer2 to the bottom of the child array to ensure that it is behind layer1 in the z-order.  An alternative way of achieving the same effect would be to simply add layer2 to the container's child list before adding layer1.
+
+Once the z-ordering has been sorted, we set up a standard JavaScript timer that will call the "changeScene()" method every 10 milliseconds.  This will move the layer and redraw the canvas:
+
+{{{
+layer2.moveTo(layer2.getRelativeX() - 1, layer2.getRelativeY());
+container.redraw();
+}}}
+
+Layers provide a simple method for moving them from one position to another: "moveTo()".  This expects to be given two arguments: the x and y co-ordinates of the new position.  These co-ordinates should be relative to the containing layer, which in this case is the background.  We get those co-ordinates from layer2 using its "getRelativeX()" and "getRelativeY()" methods.  Subtracting 1 from the x co-ordinate causes the layer to move.
+
+You'll notice that the layer stops moving when it hits the left edge of the background.  By default, layers constrain the co-ordinates and dimensions of their children so that their children do not exceed the bounding box of their parents.  This can be disabled by using the following method:
+
+{{{
+parent.setPermeable(true);
+}}}
+
+"Permeability" refers to whether or not parent layer walls are penetrable or impenetrable by the parent's child layers.
+
+Other features of layers that you can play around with are exposed via the following methods:
+
+* resize(width, height): resize the layer to new dimensions;
+* hide(): makes the layer invisible;
+* show(): makes invisible layers visible again;
+* close(): removes the layer from the canvas.
+
+* [[Tutorial_2.wiki|Tutorial 2]]

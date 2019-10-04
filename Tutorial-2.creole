@@ -1,0 +1,137 @@
+== Tutorial 2 - Transparency and Non-Rectangular Layers ==
+
+=== Transparency ===
+
+We covered the basics of setting up some layers in [[Tutorial_1.wiki|Tutorial 1]].  In it, we found that the CanvasLayers library avoids drawing anything it doesn't need to.  But what happens if one of our layers is transparent?
+
+Using the HTML page from the last example in [[Tutorial_1.wiki|Tutorial 1]], change the JavaScript to the following:
+
+{{{
+var container;
+var layer1;
+var layer2;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = 'rgba(0, 0, 255, 0.5)';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer2 = new CanvasLayers.Layer(100, 50, 60, 80);
+    container.getChildren().add(layer2);
+
+    layer2.onRender = function(layer, rect, context) {
+        context.fillStyle = '#0f0';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer2.lowerToBottom();
+
+    var timer = setInterval("changeScene()", 10);
+}
+
+function changeScene() {
+    layer2.moveTo(layer2.getRelativeX() - 1, layer2.getRelativeY());
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_2_1.html|Example]]
+
+We've changed just one line.  Instead of layer1 drawing an opaque rectangle, it now draws a transparent rectangle.  What you *should* see is layer2 moving *through* layer1.  What you see instead is layer2 moving *around* layer1.  The blue rectangle isn't as transparent as we'd hoped.  In fact, it's not even blue.
+
+The reason for this is that supporting transparency requires a slightly slower redrawing algorithm than we've been using so far.  Instead of only drawing the moving green rectangle, we need to also draw any potions of the blue rectangle that overlap it.
+
+Fortunately, switching to a redrawing algorithm that supports transparency is simple.  Locate this line in the JavaScript (it is line 7 in the above code):
+
+{{{
+container = new CanvasLayers.Container(canvas, false);
+}}}
+
+Change it to the following:
+ 
+{{{
+container = new CanvasLayers.Container(canvas, true);
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_2_2.html|Example]]
+
+Reload the page and you'll find that the blue rectangle is now blue again, and the green rectangle is visible through it.
+
+You probably won't notice any difference in speed between the two versions of this page, but it is worth noting that, for very complex scenes, the first algorithm will most likely prove slightly quicker.
+
+
+=== Non-Rectangular Layers ===
+
+The CanvasLayers library does not support layers that are not rectangular.  If you need that functionality, you are probably better off using SVG instead of the canvas element.  In all of the examples in [[Tutorial 1]], you might have noticed that we dealt solely with rectangular layers that had their entire surface painted.  The reason for this is that, as with transparency, the faster algorithm can only correctly render layers that have their entire surface painted.
+
+Taking an earlier example and modifying it will illustrate this situation:
+
+{{{
+var container;
+var layer1;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, false);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = '#00f';
+        context.fillRect(10, 10, layer.getWidth() - 20, layer.getHeight() - 20);
+    }
+
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_2_3.html|Example]]
+
+The rectangle we fill within layer1 does not cover the entire surface of the layer.  As the background layer cannot paint over areas of layer1, the unpainted areas are left white.  Fixing this means switching to the rendering algorithm that supports transparency, which we again achieve by switching the last argument of the container's constructor to "true":
+
+{{{
+var container;
+var layer1;
+
+function init() {
+    var canvas = document.getElementById("canvas");
+    container = new CanvasLayers.Container(canvas, true);
+
+    container.onRender = function(layer, rect, context) {
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, layer.getWidth(), layer.getHeight());
+    }
+
+    layer1 = new CanvasLayers.Layer(10, 60, 60, 60);
+    container.getChildren().add(layer1);
+
+    layer1.onRender = function(layer, rect, context) {
+        context.fillStyle = '#00f';
+        context.fillRect(10, 10, layer.getWidth() - 20, layer.getHeight() - 20);
+    }
+
+    container.redraw();
+}
+}}}
+
+* [[http://simianzombie.com/media/2010/11/canvaslayers/tutorial_2_4.html|Example]]
+
+* [[Tutorial_3.wiki|Tutorial 3]]
